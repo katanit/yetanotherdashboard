@@ -221,7 +221,7 @@ function cells(recent) {
         Build
         <a v-if="latest.buildUrl" :href="latest.buildUrl" target="_blank" rel="noopener">#{{ latest.buildNumber }}</a>
         <span v-else>#{{ latest.buildNumber }}</span>
-        from {{ summary.source === 'github' ? 'GitHub Actions' : summary.source === 'demo' ? 'demo data' : 'Jenkins' }},
+        from {{ { github: 'GitHub Actions', demo: 'demo data', upload: 'uploaded reports' }[summary.source] ?? 'Jenkins' }},
         collected {{ dateTime(latest.collectedAt) }}
       </p>
     </div>

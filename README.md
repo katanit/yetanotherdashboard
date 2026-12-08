@@ -48,6 +48,9 @@ Run a single replica: each replica would run the nightly collection.
 
 ## Where results come from
 
+The dashboard pulls results from CI on a schedule, or pipelines push them as soon as a suite finishes
+(`POST /api/upload`); both can be used together.
+
 **GitHub Actions** (`QA_SOURCE=github`): the latest completed run of `GITHUB_WORKFLOW` on `GITHUB_BRANCH`. The app
 downloads every artifact whose name contains test/report/surefire/failsafe/junit/playwright/bruno/newman/postman
 and reads the JUnit XML, Playwright `json`, Bruno JSON and newman JSON reports inside. See
@@ -67,8 +70,9 @@ All settings are environment variables (see [.env.example](.env.example)).
 | Area | Variables |
 |---|---|
 | Demo | `QA_DEMO` |
-| Source | `QA_SOURCE` (`github`, the default, or `jenkins`) |
-| Dashboard login | `DASHBOARD_USER`, `DASHBOARD_PASSWORD` (empty = no login; `/actuator/health` is always open) |
+| Source | `QA_SOURCE` (`github`, the default, `jenkins`, or `upload` to only accept pushed results) |
+| Dashboard login | `DASHBOARD_USER`, `DASHBOARD_PASSWORD` (empty = no login; `/actuator/health` is always open). Also protects `/api/upload`. |
+| Uploads | `QA_UPLOAD_MAX_FILE_SIZE` (default `50MB`), `QA_UPLOAD_MAX_REQUEST_SIZE` (default `100MB`) |
 | Jenkins | `JENKINS_URL`, `JENKINS_JOB`, `JENKINS_USER`, `JENKINS_TOKEN`, `QA_JENKINS_ARTIFACTPATTERN` |
 | GitHub Actions | `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_BRANCH`, `GITHUB_TOKEN`, `GITHUB_API_URL`, `QA_GITHUB_ARTIFACTPATTERN` |
 | Jira | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT`, `JIRA_LABEL`, `JIRA_JQL` |
@@ -80,6 +84,10 @@ All settings are environment variables (see [.env.example](.env.example)).
 
 - `GET /api/summary?days=30`: latest run, history of the last N runs, current failures, close candidates, flaky tests.
 - `POST /api/refresh?force=false`: collect the latest build now. Without `force`, a stored build is skipped.
+- `POST /api/upload` (multipart): push report files from a pipeline. Fields: `files` (one or more JUnit XML,
+  Playwright, Bruno or newman JSON files, or a zip of them), `build` (optional build number; uploads with the
+  same number merge into one run), `buildUrl` (optional link). See
+  [docs/reporting-guide.md](docs/reporting-guide.md#push-results-from-the-pipeline).
 - `GET /actuator/health`
 
 ## Tests

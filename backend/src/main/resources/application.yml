@@ -12,6 +12,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: ${QA_UPLOAD_MAX_FILE_SIZE:50MB}
+      max-request-size: ${QA_UPLOAD_MAX_REQUEST_SIZE:100MB}
 
 server:
   port: ${PORT:8080}

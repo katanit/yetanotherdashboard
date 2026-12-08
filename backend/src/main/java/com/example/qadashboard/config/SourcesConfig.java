@@ -2,6 +2,7 @@ package com.example.qadashboard.config;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,7 +10,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
+import com.example.qadashboard.collector.BuildResults;
 import com.example.qadashboard.collector.BuildSource;
+import com.example.qadashboard.collector.CollectorService;
 import com.example.qadashboard.collector.GitHubActionsClient;
 import com.example.qadashboard.collector.IssueTracker;
 import com.example.qadashboard.collector.JenkinsClient;
@@ -17,7 +20,10 @@ import com.example.qadashboard.collector.JiraClient;
 import com.example.qadashboard.collector.JiraIssue;
 import com.example.qadashboard.demo.DemoData;
 
-/** Picks the CI reader and the issue tracker from QA_DEMO, QA_SOURCE and JIRA_URL. */
+/**
+ * Picks the CI reader and the issue tracker from QA_DEMO, QA_SOURCE and JIRA_URL.
+ * QA_SOURCE=upload reads nothing on schedule: pipelines push their results to /api/upload.
+ */
 @Configuration
 public class SourcesConfig {
 
@@ -29,7 +35,11 @@ public class SourcesConfig {
         return switch (props.source().toLowerCase()) {
             case "github", "github-actions" -> new GitHubActionsClient(props.github(), builder);
             case "jenkins" -> new JenkinsClient(props.jenkins(), builder);
-            default -> throw new IllegalStateException("QA_SOURCE must be jenkins or github, not " + props.source());
+            case "upload" -> new BuildSource() {
+                public String name() { return CollectorService.UPLOAD_SOURCE; }
+                public Optional<BuildResults> latestBuild() { return Optional.empty(); }
+            };
+            default -> throw new IllegalStateException("QA_SOURCE must be github, jenkins or upload, not " + props.source());
         };
     }
 

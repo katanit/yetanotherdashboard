@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,6 +34,8 @@ public class CollectorService {
     private static final Logger log = LoggerFactory.getLogger(CollectorService.class);
     /** Never file more than this many bugs in one night: a broken environment fails everything at once. */
     static final int MAX_BUGS_PER_RUN = 10;
+    /** Source stored on runs pushed through the upload endpoint. */
+    public static final String UPLOAD_SOURCE = "upload";
 
     public record Outcome(String status, Long buildNumber, String message) {}
 
@@ -98,6 +101,10 @@ public class CollectorService {
 
     /** Triage and save one build. Also used by demo mode to seed history. */
     public TestRun store(BuildResults build, List<JiraIssue> issues, Instant collectedAt, TestRun replace, boolean fileBugs) {
+        return store(builds.name(), build, issues, collectedAt, replace, fileBugs);
+    }
+
+    TestRun store(String source, BuildResults build, List<JiraIssue> issues, Instant collectedAt, TestRun replace, boolean fileBugs) {
         List<TriageService.Triaged> triaged = triage.triage(build.cases(), issues);
         Map<String, Integer> previousAge = previousAges(replace);
 
@@ -107,36 +114,83 @@ public class CollectorService {
                 runs.delete(replace);
                 runs.flush();
             }
-            TestRun run = new TestRun(builds.name(), build.number(), build.url(), collectedAt);
-            List<TestResult> rows = new ArrayList<>(triaged.size());
-            int filed = 0;
-            for (TriageService.Triaged t : triaged) {
-                CaseResult c = t.result();
-                int age = c.status() == Status.FAIL ? previousAge.getOrDefault(c.testId(), 0) + 1 : 0;
-                TestResult row = new TestResult(run, c.testId(), c.status(), t.category(), c.message(), age,
-                        c.durationMs(), c.framework(), null);
-                t.issues().forEach(i -> row.addJira(i.key(), i.status()));
-
-                if (fileBugs && t.category() == Category.NEW) {
-                    if (filed < MAX_BUGS_PER_RUN) {
-                        JiraIssue bug = fileBug(c, build);
-                        if (bug != null) {
-                            row.addJira(bug.key(), bug.status());
-                            row.setCategory(Category.KNOWN);
-                            filed++;
-                        }
-                    } else if (filed == MAX_BUGS_PER_RUN) {
-                        log.warn("More than {} new failures in build {}: not filing the rest", MAX_BUGS_PER_RUN, build.number());
-                        filed++;
-                    }
-                }
-                run.count(c.status(), row.getCategory());
-                rows.add(row);
-            }
+            TestRun run = new TestRun(source, build.number(), build.url(), collectedAt);
+            List<TestResult> rows = rows(run, triaged, build, previousAge, fileBugs);
+            rows.forEach(r -> run.count(r.getStatus(), r.getCategory()));
             runs.save(run);
             results.saveAll(rows);
             return run;
         });
+    }
+
+    /**
+     * Stores results pushed by a pipeline. Uploads with the same build number land in one run: a test
+     * uploaded again replaces its earlier result, every other result in the run is kept. Without a build
+     * number each upload is a run of its own.
+     */
+    public synchronized Outcome upload(Long buildNumber, String buildUrl, List<CaseResult> cases) {
+        if (cases.isEmpty()) return new Outcome("empty", buildNumber, "The uploaded files hold no test results");
+        long number = buildNumber != null ? buildNumber : nextUploadNumber();
+        BuildResults build = new BuildResults(number, buildUrl, cases);
+        List<JiraIssue> issues = issuesFor(cases);
+        Optional<TestRun> existing = runs.findBySourceAndBuildNumber(UPLOAD_SOURCE, number);
+        if (existing.isEmpty()) {
+            store(UPLOAD_SOURCE, build, issues, Instant.now(clock), null, props.createBugs());
+            return new Outcome("collected", number, cases.size() + " tests, " + issues.size() + " Jira issues");
+        }
+        TestRun run = existing.get();
+        List<TriageService.Triaged> triaged = triage.triage(cases, issues);
+        Map<String, Integer> previousAge = previousAges(run);
+        Set<String> uploadedIds = new HashSet<>();
+        cases.forEach(c -> uploadedIds.add(c.testId()));
+        int total = tx.execute(status -> {
+            List<TestResult> kept = new ArrayList<>();
+            List<TestResult> replaced = new ArrayList<>();
+            for (TestResult r : results.findByRun(run)) (uploadedIds.contains(r.getTestId()) ? replaced : kept).add(r);
+            results.deleteAll(replaced);
+            List<TestResult> added = rows(run, triaged, build, previousAge, props.createBugs());
+            run.resetCounts();
+            kept.forEach(r -> run.count(r.getStatus(), r.getCategory()));
+            added.forEach(r -> run.count(r.getStatus(), r.getCategory()));
+            if (buildUrl != null) run.setBuildUrl(buildUrl);
+            runs.save(run);
+            results.saveAll(added);
+            return run.getTotal();
+        });
+        return new Outcome("merged", number, cases.size() + " tests added to build " + number + ", " + total + " in total");
+    }
+
+    private long nextUploadNumber() {
+        return runs.findFirstBySourceOrderByBuildNumberDesc(UPLOAD_SOURCE).map(r -> r.getBuildNumber() + 1).orElse(1L);
+    }
+
+    private List<TestResult> rows(TestRun run, List<TriageService.Triaged> triaged, BuildResults build,
+                                  Map<String, Integer> previousAge, boolean fileBugs) {
+        List<TestResult> rows = new ArrayList<>(triaged.size());
+        int filed = 0;
+        for (TriageService.Triaged t : triaged) {
+            CaseResult c = t.result();
+            int age = c.status() == Status.FAIL ? previousAge.getOrDefault(c.testId(), 0) + 1 : 0;
+            TestResult row = new TestResult(run, c.testId(), c.status(), t.category(), c.message(), age,
+                    c.durationMs(), c.framework(), null);
+            t.issues().forEach(i -> row.addJira(i.key(), i.status()));
+
+            if (fileBugs && t.category() == Category.NEW) {
+                if (filed < MAX_BUGS_PER_RUN) {
+                    JiraIssue bug = fileBug(c, build);
+                    if (bug != null) {
+                        row.addJira(bug.key(), bug.status());
+                        row.setCategory(Category.KNOWN);
+                        filed++;
+                    }
+                } else if (filed == MAX_BUGS_PER_RUN) {
+                    log.warn("More than {} new failures in build {}: not filing the rest", MAX_BUGS_PER_RUN, build.number());
+                    filed++;
+                }
+            }
+            rows.add(row);
+        }
+        return rows;
     }
 
     private JiraIssue fileBug(CaseResult c, BuildResults build) {

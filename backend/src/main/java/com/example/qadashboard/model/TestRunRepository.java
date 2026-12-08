@@ -10,4 +10,5 @@ public interface TestRunRepository extends JpaRepository<TestRun, Long> {
     Optional<TestRun> findBySourceAndBuildNumber(String source, long buildNumber);
     List<TestRun> findAllByOrderByCollectedAtDesc(Pageable page);
     Optional<TestRun> findFirstByOrderByCollectedAtDesc();
+    Optional<TestRun> findFirstBySourceOrderByBuildNumberDesc(String source);
 }

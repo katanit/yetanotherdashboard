@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "qa")
 public record AppProperties(
         @DefaultValue("false") boolean demo,
-        /** Where the nightly results come from: "jenkins" or "github". */
+        /** Where the nightly results come from: "github", "jenkins", or "upload" (pushed by pipelines only). */
         @DefaultValue("github") String source,
         @DefaultValue("0 0 7 * * *") String cron,
         @DefaultValue("UTC") String zone,

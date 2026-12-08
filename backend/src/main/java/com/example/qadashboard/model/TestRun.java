@@ -19,7 +19,7 @@ public class TestRun {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** "jenkins", "github" or "demo". */
+    /** "jenkins", "github", "upload" or "demo". */
     @Column(nullable = false, length = 20)
     private String source;
     private long buildNumber;
@@ -60,6 +60,12 @@ public class TestRun {
             default -> { }
         }
     }
+
+    public void resetCounts() {
+        total = passed = failed = skipped = newCount = knownCount = reopenCount = fixedCount = 0;
+    }
+
+    public void setBuildUrl(String buildUrl) { this.buildUrl = buildUrl; }
 
     /** Passed share of the tests that ran (skipped tests left out); null when nothing ran. */
     public Double passRate() {
