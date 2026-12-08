@@ -26,6 +26,16 @@ class TriageServiceTest {
     }
 
     @Test
+    void apiTestMatchesOnRequestAndTestNameNotTestNameAlone() {
+        CaseResult getUser = new CaseResult("Shop API › Users › Get user › Status code is 200", Status.FAIL, null, 10L, "POSTMAN", Set.of());
+        CaseResult addItem = new CaseResult("Shop API › Cart › Add item › Status code is 200", Status.FAIL, null, 10L, "POSTMAN", Set.of());
+        JiraIssue bug = open("QA-9", "Get user › Status code is 200 fails after deploy");
+
+        assertThat(categoryOf(getUser, bug)).isEqualTo(Category.KNOWN);
+        assertThat(categoryOf(addItem, bug)).isEqualTo(Category.NEW);
+    }
+
+    @Test
     void failingWithoutIssueIsNew() {
         assertThat(categoryOf(test("com.shop.CartTest.addItem", Status.FAIL), open("QA-1", "Something else"))).isEqualTo(Category.NEW);
     }

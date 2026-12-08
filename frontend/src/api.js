@@ -21,6 +21,14 @@ export const CATEGORIES = {
   FIXED: { label: 'Close?', icon: '✓', action: 'Verify, then close the bug', tone: 'good' },
 }
 
+/** Display names for the framework a test came from. */
+export const FRAMEWORKS = {
+  JUNIT: 'JUnit',
+  PLAYWRIGHT: 'Playwright',
+  BRUNO: 'Bruno',
+  POSTMAN: 'Postman',
+}
+
 export function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }

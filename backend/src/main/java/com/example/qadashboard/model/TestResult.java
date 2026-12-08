@@ -48,7 +48,7 @@ public class TestResult {
 
     private Long durationMs;
 
-    /** "JUNIT" or "PLAYWRIGHT". */
+    /** "JUNIT", "PLAYWRIGHT", "BRUNO" or "POSTMAN". */
     @Column(length = 12)
     private String framework;
 

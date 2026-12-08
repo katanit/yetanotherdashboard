@@ -1,0 +1,57 @@
+{
+  "summary": { "totalRequests": 3, "passedRequests": 1, "failedRequests": 1, "skippedRequests": 1 },
+  "results": [
+    {
+      "test": { "filename": "orders/Create order.bru" },
+      "request": { "method": "POST", "url": "https://staging.shop.local/api/orders" },
+      "response": { "status": 201, "statusText": "Created", "responseTime": 180 },
+      "error": null,
+      "status": "pass",
+      "assertionResults": [
+        { "uid": "a1", "lhsExpr": "res.status", "rhsExpr": "eq 201", "operator": "eq", "status": "pass" }
+      ],
+      "testResults": [
+        { "uid": "t1", "description": "Order id is returned QA-210", "status": "pass" }
+      ],
+      "preRequestTestResults": [],
+      "postResponseTestResults": [],
+      "runDuration": 0.2,
+      "suitename": "orders/Create order",
+      "name": "Create order",
+      "path": "orders/Create order.bru"
+    },
+    {
+      "test": { "filename": "orders/Get order.bru" },
+      "request": { "method": "GET", "url": "https://staging.shop.local/api/orders/1" },
+      "response": { "status": 500, "statusText": "Internal Server Error", "responseTime": 90 },
+      "error": null,
+      "status": "fail",
+      "assertionResults": [
+        { "uid": "a2", "lhsExpr": "res.status", "rhsExpr": "eq 200", "operator": "eq", "status": "fail",
+          "error": "expected 500 to equal 200" }
+      ],
+      "testResults": [],
+      "preRequestTestResults": [],
+      "postResponseTestResults": [],
+      "runDuration": 0.1,
+      "suitename": "orders/Get order",
+      "name": "Get order",
+      "path": "orders/Get order.bru"
+    },
+    {
+      "test": { "filename": "orders/Delete order.bru" },
+      "request": { "method": "DELETE", "url": "https://staging.shop.local/api/orders/1" },
+      "response": { "status": "skipped" },
+      "status": "skipped",
+      "skipped": true,
+      "assertionResults": [],
+      "testResults": [],
+      "preRequestTestResults": [],
+      "postResponseTestResults": [],
+      "runDuration": 0,
+      "suitename": "orders/Delete order",
+      "name": "Delete order",
+      "path": "orders/Delete order.bru"
+    }
+  ]
+}

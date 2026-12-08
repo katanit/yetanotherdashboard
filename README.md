@@ -2,7 +2,8 @@
 
 A web dashboard for the QA team. Every night it:
 
-1. Reads the latest nightly test run from **GitHub Actions** (default) or **Jenkins**: Spring Boot (JUnit XML) and Playwright results.
+1. Reads the latest nightly test run from **GitHub Actions** (default) or **Jenkins**: Spring Boot (JUnit XML),
+   Playwright, Bruno and Postman (newman) results.
 2. Reads the related **Jira** issues.
 3. Cross-checks each test result against Jira and shows what needs attention.
 4. Keeps history, so trends and flaky tests are visible.
@@ -48,12 +49,16 @@ Run a single replica: each replica would run the nightly collection.
 ## Where results come from
 
 **GitHub Actions** (`QA_SOURCE=github`): the latest completed run of `GITHUB_WORKFLOW` on `GITHUB_BRANCH`. The app
-downloads every artifact whose name contains test/report/surefire/failsafe/junit/playwright and reads the
-Surefire XML and Playwright `json` reporter output inside. See
+downloads every artifact whose name contains test/report/surefire/failsafe/junit/playwright/bruno/newman/postman
+and reads the JUnit XML, Playwright `json`, Bruno JSON and newman JSON reports inside. See
 [examples/nightly-github-actions.yml](examples/nightly-github-actions.yml). The token needs Actions read access.
 
-**Jenkins** (`QA_SOURCE=jenkins`): `lastCompletedBuild` of `JENKINS_JOB` and its `testReport`. Publish both suites
-with the `junit` step; for Playwright use its `junit` reporter. See [examples/Jenkinsfile](examples/Jenkinsfile).
+**Jenkins** (`QA_SOURCE=jenkins`): `lastCompletedBuild` of `JENKINS_JOB`: its `testReport` (Spring Boot, and
+Playwright through its `junit` reporter, published with the `junit` step) and its archived Bruno and newman JSON
+reports (`archiveArtifacts`). See [examples/Jenkinsfile](examples/Jenkinsfile).
+
+How to produce each report: [docs/reporting-guide.md](docs/reporting-guide.md). How to write the tests:
+[docs/writing-tests.md](docs/writing-tests.md).
 
 ## Configuration
 
@@ -64,8 +69,8 @@ All settings are environment variables (see [.env.example](.env.example)).
 | Demo | `QA_DEMO` |
 | Source | `QA_SOURCE` (`github`, the default, or `jenkins`) |
 | Dashboard login | `DASHBOARD_USER`, `DASHBOARD_PASSWORD` (empty = no login; `/actuator/health` is always open) |
-| Jenkins | `JENKINS_URL`, `JENKINS_JOB`, `JENKINS_USER`, `JENKINS_TOKEN` |
-| GitHub Actions | `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_BRANCH`, `GITHUB_TOKEN`, `GITHUB_API_URL` |
+| Jenkins | `JENKINS_URL`, `JENKINS_JOB`, `JENKINS_USER`, `JENKINS_TOKEN`, `QA_JENKINS_ARTIFACTPATTERN` |
+| GitHub Actions | `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_BRANCH`, `GITHUB_TOKEN`, `GITHUB_API_URL`, `QA_GITHUB_ARTIFACTPATTERN` |
 | Jira | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT`, `JIRA_LABEL`, `JIRA_JQL` |
 | Schedule | `QA_CRON` (Spring 6-field cron, default `0 0 7 * * *`), `QA_ZONE` |
 | Behavior | `QA_CREATE_BUGS`, `QA_FLAKY_WINDOW` |
@@ -93,16 +98,19 @@ cd frontend && npm run build && (cd ../backend && mvn -q package -DskipTests) \
 backend/   Spring Boot 3.5, Java 21 (package com.example.qadashboard)
   config/     AppProperties (qa.*), SecurityConfig, SourcesConfig (picks Jenkins/GitHub/demo)
   collector/  JenkinsClient, GitHubActionsClient, JiraClient, TriageService, CollectorService
-  report/     JUnit XML and Playwright JSON parsers, zip reader for artifacts
+  report/     JUnit XML, Playwright, Bruno and newman JSON parsers, zip reader for artifacts
   model/      TestRun, TestResult + repositories (schema via ddl-auto: update)
   web/        DashboardService (summary, flaky detection), DashboardController
   demo/       fake data for QA_DEMO=true
 frontend/  Vue 3 + Vite + Chart.js; e2e/ holds the Playwright tests
 examples/  sample nightly pipelines and how to link tests to Jira
+docs/      reporting guide and test-writing guidelines
 ```
 
 ## Not done yet
 
 - Not yet run against a real Jenkins, GitHub or Jira instance; the clients are tested against recorded API shapes.
+- Bruno and newman parsers are built from the reporters' source and sample reports, not yet from a real nightly run.
+  The newer `postman collection run` CLI report format is not supported.
 - No Flyway migrations yet (`ddl-auto: update`).
 - Jira Cloud API v3 only; Data Center would need the v2 search endpoint.

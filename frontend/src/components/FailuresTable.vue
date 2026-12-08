@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { CATEGORIES, duration } from '../api.js'
+import { CATEGORIES, FRAMEWORKS, duration } from '../api.js'
 import CategoryBadge from './CategoryBadge.vue'
 import JiraLinks from './JiraLinks.vue'
 
@@ -86,7 +86,7 @@ function firstLine(msg) {
             <td>
               <div class="test-id">{{ f.testId }}</div>
               <div class="meta">
-                <span class="tag">{{ f.framework === 'PLAYWRIGHT' ? 'Playwright' : 'JUnit' }}</span>
+                <span class="tag">{{ FRAMEWORKS[f.framework] ?? f.framework }}</span>
                 <span v-if="f.flaky" class="tag flaky" title="Switched between pass and fail recently">Flaky</span>
                 <span class="muted">{{ duration(f.durationMs) }}</span>
               </div>

@@ -43,15 +43,21 @@ public class DemoData {
         this.runs = runs;
     }
 
-    private record Spec(String suite, String name, boolean playwright, Set<String> keys) {
+    private record Spec(String suite, String name, String framework, Set<String> keys) {
         CaseResult result(Status status, String message, long durationMs) {
-            if (playwright) return new CaseResult(suite + " › " + name, status, message, durationMs, "PLAYWRIGHT", keys);
-            return CaseResult.junit(suite, name, status, message, durationMs, keys);
+            if (framework.equals("JUNIT")) return CaseResult.junit(suite, name, status, message, durationMs, keys);
+            return new CaseResult(suite + " › " + name, status, message, durationMs, framework, keys);
         }
+
+        boolean playwright() { return framework.equals("PLAYWRIGHT"); }
+
+        boolean api() { return framework.equals("BRUNO") || framework.equals("POSTMAN"); }
     }
 
-    private static Spec junit(String cls, String name) { return new Spec(cls, name, false, Set.of()); }
-    private static Spec pw(String path, String title, String... keys) { return new Spec(path, title, true, Set.of(keys)); }
+    private static Spec junit(String cls, String name) { return new Spec(cls, name, "JUNIT", Set.of()); }
+    private static Spec pw(String path, String title, String... keys) { return new Spec(path, title, "PLAYWRIGHT", Set.of(keys)); }
+    private static Spec bruno(String request, String test) { return new Spec(request, test, "BRUNO", Set.of()); }
+    private static Spec postman(String request, String test) { return new Spec(request, test, "POSTMAN", Set.of()); }
 
     private static final List<Spec> SPECS = List.of(
             junit("com.shop.cart.CartTest", "addItem"),
@@ -83,13 +89,19 @@ public class DemoData {
             pw("checkout.spec.ts › Checkout", "pays with invoice [chromium]"),
             pw("search.spec.ts › Search", "filters by category [firefox]"),
             pw("search.spec.ts › Search", "shows empty state [chromium]"),
-            pw("account.spec.ts › Account", "edits shipping address [webkit]"));
+            pw("account.spec.ts › Account", "edits shipping address [webkit]"),
+            bruno("orders/Create order", "res.status eq 201"),
+            bruno("orders/Create order", "Order id is returned"),
+            bruno("orders/Get order", "res.status eq 200"),
+            postman("Shop API › Users › Get user", "Status code is 200"),
+            postman("Shop API › Users › Get user", "Response has an email"),
+            postman("Shop API › Cart › Add item", "Status code is 201"));
 
     /** Outcome of one test on one night. Night 1 is the oldest seeded night. */
     static Status status(Spec s, int night, Random rnd) {
         String id = s.name();
         if (id.equals("legacyRefundFlow")) return Status.SKIP;
-        if (night == 17 && s.playwright()) return Status.FAIL; // staging was down that night
+        if (night == 17 && (s.playwright() || s.api())) return Status.FAIL; // staging was down that night
         return switch (id) {
             case "paymentDeclined" -> night >= 24 ? Status.FAIL : Status.PASS;           // Known (QA-131 open)
             case "lowStockAlert" -> night >= SEEDED_NIGHTS - 1 ? Status.FAIL : Status.PASS; // New
@@ -111,7 +123,8 @@ public class DemoData {
             case "pays with card [chromium]" -> "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for frameLocator('#card-frame').getByRole('button', { name: 'Pay' })";
             case "filters by category [firefox]" -> "Error: expect(locator).toHaveCount(expected)\nExpected: 12\nReceived: 0";
             case "applyCoupon" -> "org.opentest4j.AssertionFailedError: expected: <90.00> but was: <100.00>";
-            default -> s.playwright() ? "Error: page.goto: net::ERR_CONNECTION_REFUSED at https://staging.shop.local/" : "Test failed";
+            default -> s.api() ? "Error: connect ECONNREFUSED 10.0.4.12:443"
+                    : s.playwright() ? "Error: page.goto: net::ERR_CONNECTION_REFUSED at https://staging.shop.local/" : "Test failed";
         };
     }
 

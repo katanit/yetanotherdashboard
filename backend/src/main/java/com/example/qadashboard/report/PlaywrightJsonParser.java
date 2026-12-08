@@ -33,6 +33,15 @@ public final class PlaywrightJsonParser {
         } catch (Exception e) {
             throw new ReportParseException("Not a readable Playwright JSON report: " + e.getMessage(), e);
         }
+        return parse(root);
+    }
+
+    /** True when the JSON is a Playwright json reporter file. */
+    public static boolean accepts(JsonNode root) {
+        return root != null && root.path("suites").isArray() && (root.has("config") || root.has("stats"));
+    }
+
+    public static List<CaseResult> parse(JsonNode root) {
         if (root == null || !root.has("suites")) throw new ReportParseException("Playwright JSON report has no 'suites'", null);
         List<CaseResult> out = new ArrayList<>();
         for (JsonNode suite : root.path("suites")) walk(suite, List.of(), out);

@@ -27,13 +27,15 @@ import com.example.qadashboard.report.ReportParsersTest;
 
 class ClientsTest {
 
+    private static final String JENKINS_ARTIFACTS = "(?i).*(bruno|newman|postman).*\\.json";
+
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
     @Test
     void jenkinsReadsLastCompletedBuildAndItsTestReport() {
-        var cfg = new AppProperties.Jenkins("https://ci.example.com/", "qa/job/nightly", "bot", "secret");
-        server.expect(requestTo("https://ci.example.com/job/qa/job/nightly/lastCompletedBuild/api/json?tree=number%2Curl"))
+        var cfg = new AppProperties.Jenkins("https://ci.example.com/", "qa/job/nightly", "bot", "secret", JENKINS_ARTIFACTS);
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://ci.example.com/job/qa/job/nightly/lastCompletedBuild/api/json?tree=number%2Curl")))
                 .andExpect(header("Authorization", "Basic Ym90OnNlY3JldA=="))
                 .andRespond(withSuccess("{\"number\":412,\"url\":\"https://ci.example.com/job/qa/job/nightly/412/\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://ci.example.com/job/qa/job/nightly/412/testReport/api/json")))
@@ -58,12 +60,36 @@ class ClientsTest {
 
     @Test
     void jenkinsBuildWithoutTestReportHasNoCases() {
-        var cfg = new AppProperties.Jenkins("https://ci.example.com", "nightly", "", "");
+        var cfg = new AppProperties.Jenkins("https://ci.example.com", "nightly", "", "", JENKINS_ARTIFACTS);
         server.expect(requestTo(org.hamcrest.Matchers.containsString("/job/nightly/lastCompletedBuild/")))
                 .andRespond(withSuccess("{\"number\":7,\"url\":\"u\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(org.hamcrest.Matchers.containsString("/job/nightly/7/testReport/")))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
         assertThat(new JenkinsClient(cfg, builder).latestBuild().orElseThrow().cases()).isEmpty();
+    }
+
+    @Test
+    void jenkinsReadsArchivedBrunoAndPostmanReports() throws IOException {
+        var cfg = new AppProperties.Jenkins("https://ci.example.com", "nightly", "", "", JENKINS_ARTIFACTS);
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/job/nightly/lastCompletedBuild/")))
+                .andRespond(withSuccess("""
+                        {"number":9,"url":"u","artifacts":[
+                          {"relativePath":"api/bruno-results.json"},
+                          {"relativePath":"api/my newman-results.json"},
+                          {"relativePath":"app/package.json"}
+                        ]}""", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/job/nightly/9/testReport/")))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        server.expect(requestTo("https://ci.example.com/job/nightly/9/artifact/api/bruno-results.json"))
+                .andRespond(withSuccess(ReportParsersTest.resource("bruno-results.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://ci.example.com/job/nightly/9/artifact/api/my%20newman-results.json"))
+                .andRespond(withSuccess(ReportParsersTest.resource("newman-results.json"), MediaType.APPLICATION_JSON));
+
+        BuildResults build = new JenkinsClient(cfg, builder).latestBuild().orElseThrow();
+
+        assertThat(build.cases()).hasSize(8);
+        assertThat(build.cases()).extracting(CaseResult::framework).containsOnly("BRUNO", "POSTMAN");
+        server.verify();
     }
 
     @Test

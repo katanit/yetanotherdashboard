@@ -1,7 +1,8 @@
 # Example nightly workflow for the application under test (put it in that repo as
 # .github/workflows/nightly.yml and set GITHUB_WORKFLOW=nightly.yml on the dashboard).
-# The dashboard reads every artifact whose name contains test/report/surefire/playwright,
-# and parses the JUnit XML and Playwright JSON files inside.
+# The dashboard reads every artifact whose name contains test/report/surefire/playwright/bruno/newman/postman,
+# and parses the JUnit XML, Playwright JSON, Bruno JSON and newman JSON files inside.
+# See docs/reporting-guide.md.
 name: Nightly
 on:
   schedule:
@@ -19,14 +20,25 @@ jobs:
         with: { node-version: '22' }
 
       - name: Spring Boot tests
-        run: mvn -B verify
-        continue-on-error: true
+        run: mvn -B verify -Dmaven.test.failure.ignore=true
 
       - name: Playwright tests
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps && npx playwright test --reporter=json,line
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+        continue-on-error: true
+
+      - name: Bruno API tests
+        working-directory: api-tests/bruno
+        run: npx --yes @usebruno/cli run --env ci --reporter-json ../../reports/bruno-results.json
+        continue-on-error: true
+
+      - name: Postman API tests
+        run: >
+          npx --yes newman run api-tests/postman/shop.postman_collection.json
+          -e api-tests/postman/ci.postman_environment.json
+          -r cli,json --reporter-json-export reports/newman-results.json
         continue-on-error: true
 
       - uses: actions/upload-artifact@v4
@@ -37,3 +49,4 @@ jobs:
             **/target/surefire-reports/*.xml
             **/target/failsafe-reports/*.xml
             e2e/results.json
+            reports/*.json

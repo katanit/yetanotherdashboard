@@ -1,0 +1,38 @@
+{
+  "collection": {
+    "info": { "name": "Shop API" },
+    "item": [
+      { "name": "Users", "item": [
+        { "id": "req-1", "name": "Get user", "request": { "method": "GET", "url": "{{baseUrl}}/users/1" } }
+      ] },
+      { "id": "req-2", "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+      { "name": "Cart", "item": [
+        { "id": "req-3", "name": "Add item QA-301", "request": { "method": "POST", "url": "{{baseUrl}}/cart" } }
+      ] }
+    ]
+  },
+  "run": {
+    "stats": { "assertions": { "total": 3, "failed": 1 } },
+    "executions": [
+      {
+        "item": { "id": "req-1", "name": "Get user" },
+        "response": { "code": 200, "status": "OK", "responseTime": 120 },
+        "assertions": [
+          { "assertion": "Status code is 200", "skipped": false },
+          { "assertion": "Response has an email", "skipped": false,
+            "error": { "name": "AssertionError", "message": "expected undefined to be a string", "test": "Response has an email" } }
+        ]
+      },
+      {
+        "item": { "id": "req-2", "name": "Health" },
+        "requestError": { "code": "ECONNREFUSED", "message": "connect ECONNREFUSED 10.0.4.12:443" }
+      },
+      {
+        "item": { "id": "req-3", "name": "Add item QA-301" },
+        "response": { "code": 201, "status": "Created", "responseTime": 75 },
+        "assertions": [ { "assertion": "Status code is 201", "skipped": true } ]
+      }
+    ],
+    "failures": []
+  }
+}

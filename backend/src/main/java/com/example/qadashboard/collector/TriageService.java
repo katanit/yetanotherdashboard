@@ -46,20 +46,36 @@ public class TriageService {
     /**
      * An issue tracks a test when the test names the issue key itself (tag, annotation, display name),
      * or the issue summary contains the full test id, or the short name as a whole word: "CartTest.addItem"
-     * for JUnit, the test title for Playwright.
+     * for JUnit, the test title for Playwright, "Get user › Status code is 200" for Bruno and Postman.
      */
     public static boolean match(CaseResult test, JiraIssue issue) {
         if (test.jiraKeys().contains(issue.key())) return true;
-        return match(test.testId(), issue.summary());
+        boolean apiTest = "BRUNO".equals(test.framework()) || "POSTMAN".equals(test.framework());
+        return match(test.testId(), issue.summary(), apiTest);
     }
 
     public static boolean match(String testId, String summary) {
+        return match(testId, summary, false);
+    }
+
+    static boolean match(String testId, String summary, boolean apiTest) {
         if (summary == null || testId == null || testId.isBlank()) return false;
         if (summary.contains(testId)) return true;
-        String shortName = shortName(testId);
+        String shortName = apiTest ? apiShortName(testId) : shortName(testId);
         if (shortName == null || shortName.length() < 4) return false;
         Pattern whole = Pattern.compile("(?<![\\w.])" + Pattern.quote(shortName) + "(?![\\w])");
         return whole.matcher(summary).find();
+    }
+
+    /**
+     * API assertion names ("Status code is 200") repeat across requests, so keep the request:
+     * "Shop API › Users › Get user › Status code is 200" -> "Get user › Status code is 200".
+     */
+    static String apiShortName(String testId) {
+        int last = testId.lastIndexOf(" › ");
+        if (last < 0) return testId;
+        int prev = testId.lastIndexOf(" › ", last - 1);
+        return prev < 0 ? testId : testId.substring(prev + 3);
     }
 
     /** "com.shop.CartTest.addItem" -> "CartTest.addItem"; "cart.spec.ts › Cart › adds item" -> "adds item". */

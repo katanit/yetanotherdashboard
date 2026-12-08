@@ -1,15 +1,34 @@
-// Example nightly pipeline. The dashboard reads lastCompletedBuild/testReport, which the junit step fills.
+// Example nightly pipeline. The dashboard reads lastCompletedBuild: its testReport (filled by the junit step)
+// and its archived Bruno/Postman JSON reports. See docs/reporting-guide.md.
 // Playwright needs its junit reporter here:  reporter: [['junit', { outputFile: 'results/junit.xml' }]]
 pipeline {
   agent any
   triggers { cron('H 2 * * *') }
   stages {
     stage('Spring Boot tests') {
-      steps { sh 'mvn -B verify' }
+      steps { sh 'mvn -B verify -Dmaven.test.failure.ignore=true' }
     }
     stage('Playwright tests') {
       steps {
-        dir('e2e') { sh 'npm ci && npx playwright install --with-deps && npx playwright test' }
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+          dir('e2e') { sh 'npm ci && npx playwright install --with-deps && npx playwright test' }
+        }
+      }
+    }
+    stage('Bruno API tests') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+          dir('api-tests/bruno') { sh 'npx --yes @usebruno/cli run --env ci --reporter-json ../../reports/bruno-results.json' }
+        }
+      }
+    }
+    stage('Postman API tests') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+          sh '''npx --yes newman run api-tests/postman/shop.postman_collection.json \
+                  -e api-tests/postman/ci.postman_environment.json \
+                  -r cli,json --reporter-json-export reports/newman-results.json'''
+        }
       }
     }
   }
@@ -17,6 +36,8 @@ pipeline {
     always {
       junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml, e2e/results/junit.xml',
             allowEmptyResults: true
+      // Bruno and Postman results go in as JSON artifacts, not through the junit step, so they count once.
+      archiveArtifacts artifacts: 'reports/*.json', allowEmptyArchive: true
     }
   }
 }
