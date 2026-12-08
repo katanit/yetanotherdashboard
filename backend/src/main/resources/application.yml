@@ -60,3 +60,4 @@ qa:
     project: ${JIRA_PROJECT:QA}
     label: ${JIRA_LABEL:nightly}
     jql: ${JIRA_JQL:}
+    mock-file: ${JIRA_MOCK_FILE:}

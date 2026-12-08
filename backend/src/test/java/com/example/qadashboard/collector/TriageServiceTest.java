@@ -36,6 +36,13 @@ class TriageServiceTest {
     }
 
     @Test
+    void brunoTestMatchesWithoutItsFolder() {
+        CaseResult createOrder = new CaseResult("orders/Create order › res.status eq 201", Status.PASS, null, 10L, "BRUNO", Set.of());
+        assertThat(categoryOf(createOrder, open("QA-13", "Create order › res.status eq 201 returns 500 intermittently")))
+                .isEqualTo(Category.FIXED);
+    }
+
+    @Test
     void failingWithoutIssueIsNew() {
         assertThat(categoryOf(test("com.shop.CartTest.addItem", Status.FAIL), open("QA-1", "Something else"))).isEqualTo(Category.NEW);
     }

@@ -1,5 +1,6 @@
 package com.example.qadashboard.config;
 
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -18,10 +19,11 @@ import com.example.qadashboard.collector.IssueTracker;
 import com.example.qadashboard.collector.JenkinsClient;
 import com.example.qadashboard.collector.JiraClient;
 import com.example.qadashboard.collector.JiraIssue;
+import com.example.qadashboard.collector.MockJira;
 import com.example.qadashboard.demo.DemoData;
 
 /**
- * Picks the CI reader and the issue tracker from QA_DEMO, QA_SOURCE and JIRA_URL.
+ * Picks the CI reader and the issue tracker from QA_DEMO, QA_SOURCE, JIRA_MOCK_FILE and JIRA_URL.
  * QA_SOURCE=upload reads nothing on schedule: pipelines push their results to /api/upload.
  */
 @Configuration
@@ -46,6 +48,11 @@ public class SourcesConfig {
     @Bean
     IssueTracker issueTracker(AppProperties props, RestClient.Builder builder, DemoData demo) {
         if (props.demo()) return demo.jira();
+        if (!props.jira().mockFile().isBlank()) {
+            MockJira mock = new MockJira(Path.of(props.jira().mockFile()), props.jira().project());
+            log.info("Using mock Jira from {}", mock.file().toAbsolutePath());
+            return mock;
+        }
         if (props.jira().url().isBlank()) {
             log.warn("JIRA_URL is not set: every failing test will show as New");
             return new IssueTracker() {

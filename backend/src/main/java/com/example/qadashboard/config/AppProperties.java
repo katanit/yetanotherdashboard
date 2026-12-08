@@ -39,9 +39,11 @@ public record AppProperties(
                          @DefaultValue("") String token,
                          @DefaultValue("(?i).*(test|report|surefire|failsafe|junit|playwright|bruno|newman|postman).*") String artifactPattern) {}
 
+    /** mockFile, when set, replaces Jira with a JSON file of issues (see MockJira). */
     public record Jira(@DefaultValue("") String url, @DefaultValue("") String email,
                        @DefaultValue("") String apiToken, @DefaultValue("QA") String project,
-                       @DefaultValue("nightly") String label, @DefaultValue("") String jql) {
+                       @DefaultValue("nightly") String label, @DefaultValue("") String jql,
+                       @DefaultValue("") String mockFile) {
 
         /** The default search: every bug in the project that is open, or carries the nightly label. */
         public String effectiveJql() {

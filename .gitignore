@@ -9,3 +9,4 @@ frontend/playwright-report/
 .vscode/
 *.iml
 .DS_Store
+mock-jira.json

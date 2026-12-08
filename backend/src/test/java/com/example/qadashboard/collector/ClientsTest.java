@@ -138,7 +138,7 @@ class ClientsTest {
 
     @Test
     void jiraSearchFollowsNextPageTokenAndReadsStatusCategory() {
-        var cfg = new AppProperties.Jira("https://acme.atlassian.net/", "qa@acme.com", "tok", "QA", "nightly", "");
+        var cfg = new AppProperties.Jira("https://acme.atlassian.net/", "qa@acme.com", "tok", "QA", "nightly", "", "");
         server.expect(requestTo("https://acme.atlassian.net/rest/api/3/search/jql"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("{\"jql\":\"project = QA\",\"fields\":[\"summary\",\"status\"],\"maxResults\":100}"))
@@ -161,7 +161,7 @@ class ClientsTest {
 
     @Test
     void jiraCreatesLabelledBugWithAdfDescription() {
-        var cfg = new AppProperties.Jira("https://acme.atlassian.net", "qa@acme.com", "tok", "QA", "nightly", "");
+        var cfg = new AppProperties.Jira("https://acme.atlassian.net", "qa@acme.com", "tok", "QA", "nightly", "", "");
         server.expect(requestTo("https://acme.atlassian.net/rest/api/3/issue"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
@@ -180,10 +180,10 @@ class ClientsTest {
 
     @Test
     void defaultJqlCoversOpenBugsAndLabelledOnes() {
-        var cfg = new AppProperties.Jira("u", "", "", "SHOP", "nightly", "");
+        var cfg = new AppProperties.Jira("u", "", "", "SHOP", "nightly", "", "");
         assertThat(cfg.effectiveJql()).isEqualTo(
                 "project = \"SHOP\" AND issuetype = Bug AND (statusCategory != Done OR labels = \"nightly\") ORDER BY updated DESC");
-        assertThat(new AppProperties.Jira("u", "", "", "SHOP", "nightly", "labels = qa").effectiveJql()).isEqualTo("labels = qa");
+        assertThat(new AppProperties.Jira("u", "", "", "SHOP", "nightly", "labels = qa", "").effectiveJql()).isEqualTo("labels = qa");
     }
 
     private static byte[] zip(String name, byte[] bytes) throws IOException {

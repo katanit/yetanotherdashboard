@@ -69,13 +69,15 @@ public class TriageService {
 
     /**
      * API assertion names ("Status code is 200") repeat across requests, so keep the request:
-     * "Shop API › Users › Get user › Status code is 200" -> "Get user › Status code is 200".
+     * "Shop API › Users › Get user › Status code is 200" -> "Get user › Status code is 200";
+     * Bruno's "orders/Create order › res.status eq 201" -> "Create order › res.status eq 201".
      */
     static String apiShortName(String testId) {
         int last = testId.lastIndexOf(" › ");
         if (last < 0) return testId;
         int prev = testId.lastIndexOf(" › ", last - 1);
-        return prev < 0 ? testId : testId.substring(prev + 3);
+        String request = testId.substring(prev < 0 ? 0 : prev + 3, last);
+        return request.substring(request.lastIndexOf('/') + 1) + testId.substring(last);
     }
 
     /** "com.shop.CartTest.addItem" -> "CartTest.addItem"; "cart.spec.ts › Cart › adds item" -> "adds item". */

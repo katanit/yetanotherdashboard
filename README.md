@@ -35,6 +35,20 @@ cd ../backend && QA_DEMO=true mvn spring-boot:run
 # open http://localhost:8080
 ```
 
+**Your own results with a mock Jira** (no CI or Jira needed): pipelines or you push reports, and a JSON file
+plays Jira.
+
+```powershell
+$env:QA_SOURCE = 'upload'; $env:JIRA_MOCK_FILE = 'mock-jira.json'; $env:QA_CREATE_BUGS = 'true'
+cd backend; mvn spring-boot:run
+curl.exe -F "files=@path/to/results.json" http://localhost:8080/api/upload
+```
+
+`mock-jira.json` is created empty; each issue is `{"key": "QA-1", "summary": "...", "status": "To Do"}`
+(`Done`, `Closed` and `Resolved` count as done). It is read on every upload or collection, so edit a status and
+upload again to see a failure move from Known to Reopen?, or a passing test show under Close?. With
+`QA_CREATE_BUGS=true` new failures are filed into the file. Issue links open `/mock-jira/browse/<KEY>`.
+
 **Real data** with Docker (app + Postgres):
 
 ```bash
@@ -75,7 +89,7 @@ All settings are environment variables (see [.env.example](.env.example)).
 | Uploads | `QA_UPLOAD_MAX_FILE_SIZE` (default `50MB`), `QA_UPLOAD_MAX_REQUEST_SIZE` (default `100MB`) |
 | Jenkins | `JENKINS_URL`, `JENKINS_JOB`, `JENKINS_USER`, `JENKINS_TOKEN`, `QA_JENKINS_ARTIFACTPATTERN` |
 | GitHub Actions | `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_BRANCH`, `GITHUB_TOKEN`, `GITHUB_API_URL`, `QA_GITHUB_ARTIFACTPATTERN` |
-| Jira | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT`, `JIRA_LABEL`, `JIRA_JQL` |
+| Jira | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT`, `JIRA_LABEL`, `JIRA_JQL`; `JIRA_MOCK_FILE` replaces Jira with a JSON file |
 | Schedule | `QA_CRON` (Spring 6-field cron, default `0 0 7 * * *`), `QA_ZONE` |
 | Behavior | `QA_CREATE_BUGS`, `QA_FLAKY_WINDOW` |
 | Database | `DB_URL`, `DB_USER`, `DB_PASSWORD` (default: H2 file in `./data`) |
