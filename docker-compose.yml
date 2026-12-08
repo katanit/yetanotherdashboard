@@ -1,0 +1,31 @@
+# docker compose up -d --build   (fill in .env first: cp .env.example .env)
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qa_dashboard
+      POSTGRES_USER: ${DB_USER:-qa}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-qa} -d qa_dashboard"]
+      interval: 10s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    # Run exactly one replica: every replica would run the nightly collection.
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/qa_dashboard
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

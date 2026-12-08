@@ -1,0 +1,22 @@
+// Example nightly pipeline. The dashboard reads lastCompletedBuild/testReport, which the junit step fills.
+// Playwright needs its junit reporter here:  reporter: [['junit', { outputFile: 'results/junit.xml' }]]
+pipeline {
+  agent any
+  triggers { cron('H 2 * * *') }
+  stages {
+    stage('Spring Boot tests') {
+      steps { sh 'mvn -B verify' }
+    }
+    stage('Playwright tests') {
+      steps {
+        dir('e2e') { sh 'npm ci && npx playwright install --with-deps && npx playwright test' }
+      }
+    }
+  }
+  post {
+    always {
+      junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml, e2e/results/junit.xml',
+            allowEmptyResults: true
+    }
+  }
+}

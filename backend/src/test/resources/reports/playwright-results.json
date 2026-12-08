@@ -1,0 +1,58 @@
+{
+  "config": { "version": "1.57.0" },
+  "suites": [
+    {
+      "title": "checkout.spec.ts",
+      "file": "checkout.spec.ts",
+      "specs": [],
+      "suites": [
+        {
+          "title": "Checkout",
+          "file": "checkout.spec.ts",
+          "specs": [
+            {
+              "title": "pays with card",
+              "tags": ["@QA-142"],
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "annotations": [{ "type": "issue", "description": "https://jira.example.com/browse/QA-150" }],
+                  "status": "unexpected",
+                  "results": [
+                    { "status": "failed", "duration": 15200, "error": { "message": "\u001b[31mTimeoutError\u001b[39m: locator.click: Timeout 15000ms exceeded." } },
+                    { "status": "failed", "duration": 15300, "error": { "message": "\u001b[31mTimeoutError\u001b[39m: locator.click: Timeout 15000ms exceeded." } }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "pays with invoice",
+              "tags": [],
+              "tests": [
+                { "projectName": "chromium", "annotations": [], "status": "flaky",
+                  "results": [ { "status": "failed", "duration": 900, "error": { "message": "flake" } }, { "status": "passed", "duration": 800 } ] }
+              ]
+            }
+          ],
+          "suites": [
+            {
+              "title": "Guest",
+              "file": "checkout.spec.ts",
+              "specs": [
+                { "title": "checks out as guest", "tags": [], "tests": [ { "projectName": "firefox", "annotations": [], "status": "skipped", "results": [] } ] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "login.spec.ts",
+      "file": "login.spec.ts",
+      "specs": [
+        { "title": "signs in QA-7", "tags": [], "tests": [ { "projectName": "chromium", "annotations": [], "status": "expected", "results": [ { "status": "passed", "duration": 2100 } ] } ] }
+      ]
+    }
+  ],
+  "stats": { "expected": 1, "unexpected": 1, "flaky": 1, "skipped": 1 }
+}

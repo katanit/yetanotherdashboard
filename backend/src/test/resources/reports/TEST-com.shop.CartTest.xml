@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.shop.CartTest" tests="5" failures="2" skipped="1" time="2.5">
+  <testcase name="addItem" classname="com.shop.CartTest" time="1.234"/>
+  <testcase name="removeItem" classname="com.shop.CartTest" time="0.2">
+    <failure message="expected: &lt;0&gt; but was: &lt;1&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;0&gt; but was: &lt;1&gt;
+	at com.shop.CartTest.removeItem(CartTest.java:42)</failure>
+  </testcase>
+  <testcase name="applyCoupon" classname="com.shop.CartTest" time="0">
+    <skipped message="disabled until coupons ship"/>
+  </testcase>
+  <testcase name="QA-321 coupon expires" classname="com.shop.CartTest" time="0.1">
+    <error message="boom" type="java.lang.IllegalStateException"/>
+  </testcase>
+  <testcase name="retried" classname="com.shop.CartTest" time="0.3">
+    <flakyFailure message="first try failed" type="java.lang.AssertionError"/>
+  </testcase>
+</testsuite>

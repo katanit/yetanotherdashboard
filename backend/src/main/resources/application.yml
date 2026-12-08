@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: qa-dashboard
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/qa-dashboard;AUTO_SERVER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+qa:
+  demo: ${QA_DEMO:false}
+  source: ${QA_SOURCE:github}
+  cron: ${QA_CRON:0 0 7 * * *}
+  zone: ${QA_ZONE:UTC}
+  create-bugs: ${QA_CREATE_BUGS:false}
+  flaky-window: ${QA_FLAKY_WINDOW:10}
+  dashboard:
+    user: ${DASHBOARD_USER:qa}
+    password: ${DASHBOARD_PASSWORD:}
+  jenkins:
+    url: ${JENKINS_URL:}
+    job: ${JENKINS_JOB:}
+    user: ${JENKINS_USER:}
+    token: ${JENKINS_TOKEN:}
+  github:
+    api-url: ${GITHUB_API_URL:https://api.github.com}
+    repo: ${GITHUB_REPO:}
+    workflow: ${GITHUB_WORKFLOW:}
+    branch: ${GITHUB_BRANCH:}
+    token: ${GITHUB_TOKEN:}
+  jira:
+    url: ${JIRA_URL:}
+    email: ${JIRA_EMAIL:}
+    api-token: ${JIRA_API_TOKEN:}
+    project: ${JIRA_PROJECT:QA}
+    label: ${JIRA_LABEL:nightly}
+    jql: ${JIRA_JQL:}
